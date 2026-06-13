@@ -1,0 +1,9 @@
+{
+  "_comment": "Completed 2026 World Cup match results. The daily task appends new results here as games finish. home_goals/away_goals are full-time scores.",
+  "results": [
+    {"date": "2026-06-11", "group": "A", "home": "Mexico", "away": "South Africa", "home_goals": 2, "away_goals": 0},
+    {"date": "2026-06-11", "group": "A", "home": "Korea Republic", "away": "Czechia", "home_goals": 2, "away_goals": 1},
+    {"date": "2026-06-12", "group": "B", "home": "Canada", "away": "Bosnia and Herzegovina", "home_goals": 1, "away_goals": 1},
+    {"date": "2026-06-12", "group": "D", "home": "USA", "away": "Paraguay", "home_goals": 4, "away_goals": 1}
+  ]
+}

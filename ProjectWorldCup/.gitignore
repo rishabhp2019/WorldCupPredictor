@@ -1,0 +1,30 @@
+# ── Python ────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ── Virtual environments ──────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Model runtime state & generated output ────────────────
+# model_state.json is regenerated from the seed + results on first run.
+# Commit the seed/fixtures/results, not the live mutating state or reports.
+data/model_state.json
+reports/
+
+# ── Editor / OS cruft ─────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ── Logs ──────────────────────────────────────────────────
+*.log

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Cup 2026 · Prediction Model</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141b32; --panel2:#1b2444; --line:#28335c;
+    --txt:#e8ecf8; --mut:#9aa6c9; --accent:#36d399; --accent2:#5b8cff;
+    --warn:#fbbf24; --bad:#f87171; --good:#34d399;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:radial-gradient(1200px 600px at 70% -10%,#16204a 0,var(--bg) 60%);
+       color:var(--txt);min-height:100vh}
+  header{padding:28px 24px 8px;max-width:1100px;margin:0 auto}
+  h1{margin:0;font-size:26px;letter-spacing:.3px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--mut);font-size:14px;margin-top:4px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px 24px 60px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 8px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .stat .k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .stat .v{font-size:26px;font-weight:700;margin-top:6px}
+  .stat .v.small{font-size:18px}
+  .tabs{display:flex;gap:8px;margin:22px 0 14px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--line);color:var(--mut);
+       padding:9px 16px;border-radius:999px;cursor:pointer;font-size:14px}
+  .tab.active{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .match{background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+         padding:14px 16px;margin-bottom:12px}
+  .match .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .teams{font-size:17px;font-weight:600}
+  .pill{font-size:11px;padding:3px 9px;border-radius:999px;background:#23305c;color:var(--mut)}
+  .pick{font-size:13px;color:var(--accent);font-weight:600}
+  .bar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .bar .seg{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;
+            color:#0b1020;white-space:nowrap;min-width:0}
+  .seg.h{background:var(--accent2);color:#fff}
+  .seg.d{background:#4b5a86;color:#fff}
+  .seg.a{background:var(--accent)}
+  .meta{display:flex;gap:18px;color:var(--mut);font-size:12px;margin-top:8px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .hit{color:var(--good);font-weight:700}
+  .miss{color:var(--bad);font-weight:700}
+  .up{color:var(--good)} .down{color:var(--bad)}
+  .ctl{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  select,button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+        border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+  button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
+  .why{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+  .why summary{cursor:pointer;color:var(--accent2);font-size:13px;font-weight:600;list-style:none}
+  .why summary::-webkit-details-marker{display:none}
+  .why summary::before{content:"▸ ";color:var(--mut)}
+  .why[open] summary::before{content:"▾ "}
+  .why-body{margin-top:8px}
+  .why-head{margin:4px 0 8px;font-size:13px;color:var(--txt)}
+  .why-body ul{margin:0;padding-left:18px}
+  .why-body li{font-size:12.5px;color:var(--mut);margin:4px 0;line-height:1.45}
+  .hidden{display:none}
+  .note{color:var(--mut);font-size:12px;margin-top:14px}
+  canvas{max-height:320px}
+  @media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>World Cup 2026 · <span>Prediction Model</span></h1>
+  <div class="sub">Hybrid Elo + Poisson engine that re-tunes itself after every game.</div>
+</header>
+
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-t="predictions">Predictions</div>
+    <div class="tab" data-t="completed">Results vs Model</div>
+    <div class="tab" data-t="elo">Elo Ratings</div>
+    <div class="tab" data-t="about">About</div>
+  </div>
+
+  <!-- PREDICTIONS -->
+  <div class="panel view" id="view-predictions">
+    <div class="ctl">
+      <label class="sub">Match day:</label>
+      <select id="dateSel"></select>
+      <button class="primary" id="refreshBtn">↻ Sync results &amp; re-tune</button>
+    </div>
+    <div id="predList"></div>
+  </div>
+
+  <!-- COMPLETED -->
+  <div class="panel view hidden" id="view-completed">
+    <table id="completedTbl">
+      <thead><tr>
+        <th>Date</th><th>Match</th><th>Predicted</th><th>Actual</th>
+        <th>Hit?</th><th class="num">H/D/A model probs</th><th class="num">Brier</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="note">Brier score measures probability accuracy (0 = perfect, lower is better).</div>
+  </div>
+
+  <!-- ELO -->
+  <div class="panel view hidden" id="view-elo">
+    <canvas id="eloChart"></canvas>
+    <table id="eloTbl" style="margin-top:18px">
+      <thead><tr>
+        <th class="num">#</th><th>Team</th><th class="num">Elo</th>
+        <th class="num">Seed</th><th class="num">Δ since start</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="panel view hidden" id="view-about">
+    <p>This dashboard is served live from the model's state. Two coupled parts drive it:</p>
+    <p><b>Elo ratings</b> measure team strength, seeded from the June 2026 World Football Elo
+       snapshot and updated after every result — scaled by margin of victory and how surprising
+       the outcome was.</p>
+    <p><b>A Poisson model</b> turns the Elo gap into expected goals for each side, then into a
+       full scoreline probability matrix giving win/draw/loss probabilities and the likeliest score.</p>
+    <p><b>Self-adjustment:</b> after each game the model nudges its global weights
+       (goal scale, draw inflation, base goals) to reduce its prediction error, so it gets better
+       calibrated as the tournament goes on. A scheduled task runs daily to fetch new scores,
+       re-tune, and predict the day's games.</p>
+    <p class="note">Statistical model for analysis/entertainment — not betting advice.</p>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pct = x => Math.round(x*100) + '%';
+let eloChart;
+
+async function jget(u){ const r=await fetch(u); return r.json(); }
+
+function setTab(t){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.t===t));
+  document.querySelectorAll('.view').forEach(el=>el.classList.add('hidden'));
+  $('#view-'+t).classList.remove('hidden');
+  if(t==='completed') loadCompleted();
+  if(t==='elo') loadElo();
+}
+document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>setTab(el.dataset.t));
+
+async function loadSummary(){
+  const s = await jget('/api/summary');
+  const a = s.accuracy;
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="k">Games scored</div><div class="v">${a.games}</div></div>
+    <div class="stat"><div class="k">Correct outcome</div><div class="v">${a.correct}/${a.games}
+       <span style="font-size:14px;color:var(--mut)">(${a.pct}%)</span></div></div>
+    <div class="stat"><div class="k">Avg Brier</div><div class="v">${a.avg_brier ?? '—'}</div></div>
+    <div class="stat"><div class="k">Teams tracked</div><div class="v">${s.teams}</div></div>`;
+}
+
+function matchCard(p){
+  const h=Math.max(p.p_home_win*100,2), d=Math.max(p.p_draw*100,2), a=Math.max(p.p_away_win*100,2);
+  const tot=h+d+a;
+  const played = p.played ? `<span class="pill">played</span>` : '';
+  return `<div class="match">
+    <div class="top">
+      <div class="teams">${p.home} <span style="color:var(--mut)">vs</span> ${p.away}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="pill">Group ${p.group}</span>${played}
+      </div>
+    </div>
+    <div class="bar">
+      <div class="seg h" style="width:${h/tot*100}%">${pct(p.p_home_win)}</div>
+      <div class="seg d" style="width:${d/tot*100}%">${pct(p.p_draw)}</div>
+      <div class="seg a" style="width:${a/tot*100}%">${pct(p.p_away_win)}</div>
+    </div>
+    <div class="meta">
+      <span class="pick">Pick: ${p.predicted_outcome}</span>
+      <span>Likeliest score ${p.likeliest_score}</span>
+      <span>xG ${p.exp_goals_home}–${p.exp_goals_away}</span>
+      <span>Elo ${p.elo_home} vs ${p.elo_away}</span>
+    </div>
+    ${reasoningBlock(p.reasoning)}
+  </div>`;
+}
+
+function reasoningBlock(r){
+  if(!r) return '';
+  const factors = (r.factors||[]).map(f=>`<li>${f}</li>`).join('');
+  return `<details class="why">
+    <summary>Why this pick</summary>
+    <div class="why-body">
+      <p class="why-head">${r.headline}</p>
+      <ul>${factors}</ul>
+    </div>
+  </details>`;
+}
+
+async function loadPredictions(date){
+  const u = date ? '/api/predictions?date='+date : '/api/predictions';
+  const r = await jget(u);
+  const sel = $('#dateSel');
+  if(!sel.dataset.filled){
+    sel.innerHTML = r.all_dates.map(d=>`<option value="${d}">${d}</option>`).join('');
+    sel.dataset.filled = '1';
+  }
+  sel.value = r.date;
+  $('#predList').innerHTML = r.predictions.length
+    ? r.predictions.map(matchCard).join('')
+    : '<div class="note">No fixtures on this date.</div>';
+}
+$('#dateSel').onchange = e => loadPredictions(e.target.value);
+$('#refreshBtn').onclick = async () => {
+  $('#refreshBtn').textContent='Syncing…';
+  await fetch('/api/refresh',{method:'POST'});
+  await loadSummary(); await loadPredictions($('#dateSel').value);
+  $('#refreshBtn').textContent='↻ Sync results & re-tune';
+};
+
+async function loadCompleted(){
+  const r = await jget('/api/completed');
+  $('#completedTbl tbody').innerHTML = r.games.map(g=>`
+    <tr>
+      <td>${g.date}</td>
+      <td>${g.match}</td>
+      <td>${g.predicted}</td>
+      <td>${g.actual}</td>
+      <td class="${g.correct?'hit':'miss'}">${g.correct?'✔':'✗'}</td>
+      <td class="num">${pct(g.p_home_win)} / ${pct(g.p_draw)} / ${pct(g.p_away_win)}</td>
+      <td class="num">${g.brier}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="note">No completed games yet.</td></tr>';
+}
+
+async function loadElo(){
+  const r = await jget('/api/elo');
+  $('#eloTbl tbody').innerHTML = r.ratings.map(t=>{
+    const ch = t.change==null ? '—'
+      : `<span class="${t.change>=0?'up':'down'}">${t.change>=0?'+':''}${t.change}</span>`;
+    return `<tr><td class="num">${t.rank}</td><td>${t.team}</td>
+            <td class="num">${t.elo}</td><td class="num">${t.seed ?? '—'}</td>
+            <td class="num">${ch}</td></tr>`;
+  }).join('');
+  const top = r.ratings.slice(0,15);
+  const ctx = $('#eloChart');
+  if(eloChart) eloChart.destroy();
+  eloChart = new Chart(ctx,{
+    type:'bar',
+    data:{labels:top.map(t=>t.team),
+      datasets:[{label:'Elo',data:top.map(t=>t.elo),
+        backgroundColor:'#5b8cff',borderRadius:6}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#28335c'},ticks:{color:'#9aa6c9'},min:1500},
+              y:{grid:{display:false},ticks:{color:'#e8ecf8'}}}}
+  });
+}
+
+loadSummary();
+loadPredictions();
+</script>
+</body>
+</html>
